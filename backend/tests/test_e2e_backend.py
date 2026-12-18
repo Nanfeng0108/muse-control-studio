@@ -23,6 +23,7 @@ def client(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(db_mod, "DB_PATH", db_file)
     monkeypatch.setattr(db_mod, "UPLOADS_DIR", uploads_dir)
     monkeypatch.setattr(edge_mod, "UPLOADS_DIR", uploads_dir)
+    monkeypatch.setenv("MUSE_ADMIN_PASSWORD", "test-admin-pass-123")
     monkeypatch.setenv("MUSE_PLUGIN_KEY", "test-plugin-key-v123")
 
     db_mod.init_db(db_file)
@@ -35,7 +36,7 @@ def client(tmp_path: Path, monkeypatch):
 def _login_headers(client: TestClient) -> dict[str, str]:
     bad = client.post("/api/auth/login", json={"password": "wrong"})
     assert bad.status_code == 401
-    ok = client.post("/api/auth/login", json={"password": "muse-admin-change-me", "remember": True})
+    ok = client.post("/api/auth/login", json={"password": "test-admin-pass-123", "remember": True})
     assert ok.status_code == 200
     token = ok.json()["token"]
     return {"Authorization": f"Bearer {token}"}
@@ -1841,3 +1842,34 @@ def test_v123_security_422_gates_force_start_and_tile_audit_logs(client: TestCli
 
 
 
+
+
+def test_first_time_web_setup_flow(client: TestClient, monkeypatch):
+    """When MUSE_ADMIN_PASSWORD is unset, first launch requires one-shot web setup and rejects repeat setup."""
+    monkeypatch.delenv("MUSE_ADMIN_PASSWORD", raising=False)
+
+    st = client.get("/api/auth/status")
+    assert st.status_code == 200
+    assert st.json()["setupRequired"] is True
+
+    # Login before setup returns 409
+    assert client.post("/api/auth/login", json={"password": "anything"}).status_code == 409
+
+    # Short or mismatched passwords rejected
+    assert client.post("/api/auth/setup", json={"password": "short", "confirm_password": "short"}).status_code == 400
+    assert client.post("/api/auth/setup", json={"password": "strongpass123", "confirm_password": "otherpass123"}).status_code == 400
+
+    # Valid one-shot setup succeeds and returns session token
+    ok = client.post("/api/auth/setup", json={"password": "strongpass123", "confirm_password": "strongpass123"})
+    assert ok.status_code == 200
+    token = ok.json()["token"]
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+    # Status now reports setupRequired=False, and repeat setup is locked with 403
+    assert client.get("/api/auth/status").json()["setupRequired"] is False
+    assert client.post("/api/auth/setup", json={"password": "anotherpass123", "confirm_password": "anotherpass123"}).status_code == 403
+
+    # Subsequent login verifies against stored salted PBKDF2 hash
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json={"password": "wrong"}).status_code == 401
+    assert client.post("/api/auth/login", json={"password": "strongpass123"}).status_code == 200

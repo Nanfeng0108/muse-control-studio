@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:18300:18300"
     environment:
       - MUSE_ADMIN_NAME=${MUSE_ADMIN_NAME:-Admin}
-      - MUSE_ADMIN_PASSWORD=${MUSE_ADMIN_PASSWORD:-muse-admin-change-me}
+      - MUSE_ADMIN_PASSWORD=${MUSE_ADMIN_PASSWORD:-}
       - MUSE_PUBLIC_URL=${MUSE_PUBLIC_URL:-http://localhost:18300}
       - MUSE_CORS_ORIGINS=${MUSE_CORS_ORIGINS:-}
       - MUSE_SESSION_TTL_DAYS=${MUSE_SESSION_TTL_DAYS:-7}

@@ -66,6 +66,15 @@ async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<
 }
 
 export const api = {
+  authStatus: () =>
+    apiFetch<{ ok: boolean; setupRequired: boolean; adminName: string }>('/api/auth/status'),
+
+  setup: (password: string, confirm_password: string, remember: boolean) =>
+    apiFetch<{ ok: boolean; username: string; token: string; expires_at: string }>('/api/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ password, confirm_password, remember }),
+    }),
+
   login: (password: string, remember: boolean) =>
     apiFetch<{ ok: boolean; username: string; token: string; expires_at: string }>('/api/auth/login', {
       method: 'POST',

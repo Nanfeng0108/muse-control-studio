@@ -11,8 +11,12 @@ EDGE_RUNNER_PATH = BASE_DIR / "edge" / "cp_runner.py"
 FRONTEND_DIST_DIR = BASE_DIR.parent / "frontend" / "dist"
 
 ADMIN_NAME = os.environ.get("MUSE_ADMIN_NAME", "Admin").strip() or "Admin"
-ADMIN_PASSWORD = os.environ.get("MUSE_ADMIN_PASSWORD", "muse-admin-change-me")
+ADMIN_PASSWORD = os.environ.get("MUSE_ADMIN_PASSWORD", "").strip()
 SESSION_TTL_DAYS = int(os.environ.get("MUSE_SESSION_TTL_DAYS", "7"))
+
+
+def get_env_admin_password() -> str:
+    return os.environ.get("MUSE_ADMIN_PASSWORD", "").strip()
 UPLOAD_CHUNK_BYTES = 20 * 1024 * 1024  # 20 MB
 CONTROL_PLANE_URL = os.environ.get("MUSE_PUBLIC_URL", "http://localhost:18300").rstrip("/")
 

@@ -9,16 +9,78 @@ from typing import Any
 
 from fastapi import Cookie, Header, HTTPException, status
 
-from .config import ADMIN_NAME, ADMIN_PASSWORD, SESSION_TTL_DAYS
+from .config import ADMIN_NAME, SESSION_TTL_DAYS, get_env_admin_password
 from .db import db_session, utc_now_iso
+
+_PBKDF2_ITERATIONS = 200_000
 
 
 def hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def hash_password(raw: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), salt, _PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${_PBKDF2_ITERATIONS}${salt.hex()}${dk.hex()}"
+
+
+def verify_password_hash(raw: str, stored: str) -> bool:
+    try:
+        scheme, iter_s, salt_hex, hash_hex = stored.split("$", 3)
+        if scheme != "pbkdf2_sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), bytes.fromhex(salt_hex), int(iter_s))
+        return hmac.compare_digest(dk.hex(), hash_hex)
+    except Exception:
+        return False
+
+
+def _get_stored_password_hash() -> str | None:
+    with db_session(write=False) as conn:
+        row = conn.execute(
+            "SELECT value FROM app_settings WHERE key = 'admin_password_hash'"
+        ).fetchone()
+    return row["value"] if row and row["value"] else None
+
+
+def is_setup_required() -> bool:
+    if get_env_admin_password():
+        return False
+    return _get_stored_password_hash() is None
+
+
+def set_initial_admin_password(raw_password: str) -> None:
+    if get_env_admin_password():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="管理员密码已通过环境变量配置，无需网页初始化",
+        )
+    pwd_hash = hash_password(raw_password)
+    now_str = utc_now_iso()
+    with db_session(write=True) as conn:
+        existing = conn.execute(
+            "SELECT value FROM app_settings WHERE key = 'admin_password_hash'"
+        ).fetchone()
+        if existing and existing["value"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="管理员密码已完成初始化，请直接登录",
+            )
+        conn.execute(
+            "INSERT OR REPLACE INTO app_settings(key, value, updated_at) VALUES ('admin_password_hash', ?, ?)",
+            (pwd_hash, now_str),
+        )
+
+
 def verify_admin_password(candidate: str) -> bool:
-    return hmac.compare_digest(candidate, ADMIN_PASSWORD)
+    env_pwd = get_env_admin_password()
+    if env_pwd:
+        return hmac.compare_digest(candidate, env_pwd)
+    stored = _get_stored_password_hash()
+    if stored:
+        return verify_password_hash(candidate, stored)
+    return False
 
 
 def generate_node_token(node_id: str) -> tuple[str, str, str]:

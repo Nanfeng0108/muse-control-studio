@@ -60,11 +60,11 @@ muse-control-studio/
 
 ### 方式一：Docker Compose 一键部署（推荐）
 
-1. **复制并修改环境变量**：
+1. **（可选）复制并修改环境变量**：
    ```bash
    cp .env.example .env
    ```
-   编辑 `.env`，**务必修改** `MUSE_ADMIN_PASSWORD` 与 `MUSE_PUBLIC_URL`（如 `https://studio.example.com`）。
+   如需公网访问，建议在 `.env` 中设置 `MUSE_PUBLIC_URL`（如 `https://studio.example.com`）。`MUSE_ADMIN_PASSWORD` **默认留空即可**，首次打开页面会自动引导你设置管理员密码。
 
 2. **构建并启动**：
    ```bash
@@ -72,11 +72,11 @@ muse-control-studio/
    ```
    > 如在国内服务器构建，可加速 PyPI 下载：`docker compose build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple && docker compose up -d`
 
-3. **验证服务**：
+3. **验证服务与首次初始化**：
    ```bash
    curl http://127.0.0.1:18300/healthz
    ```
-   打开浏览器访问 `http://127.0.0.1:18300`，输入你设置的 `MUSE_ADMIN_PASSWORD` 解锁进入控制台。
+   打开浏览器访问 `http://127.0.0.1:18300`：若未在 `.env` 中预设密码，页面会自动进入 **「首次启动初始化」**，设置 8 位以上管理员密码后即可直接进入控制台。
 
 ### 方式二：本地开发联调
 
@@ -108,7 +108,7 @@ pytest -q
 | 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
 | `MUSE_ADMIN_NAME` | `Admin` | 管理员在交流区与审计日志中的显示名称 |
-| `MUSE_ADMIN_PASSWORD` | `muse-admin-change-me` | 控制台登录密码（**公网部署前必须修改**） |
+| `MUSE_ADMIN_PASSWORD` | *(空 · 触发网页端首次初始化)* | 留空时首次打开页面设置密码（加盐哈希入库）；显式填写则覆盖并可用于忘记密码时重置 |
 | `MUSE_PUBLIC_URL` | `http://localhost:18300` | 公网访问地址，用于 OAuth 回调、CORS 与节点接入引导 |
 | `MUSE_CORS_ORIGINS` | *(空)* | 额外允许的 CORS 来源（逗号分隔） |
 | `MUSE_SESSION_TTL_DAYS` | `7` | 管理员登录 Cookie 有效天数 |
