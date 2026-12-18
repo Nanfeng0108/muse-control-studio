@@ -16,6 +16,7 @@ import { MasterChatDrawer } from './MasterChatDrawer';
 
 interface DispatchCanvasProps {
   agents: MuseAgent[];
+  adminName?: string;
   feed: DeliveryFeedItem[];
   messages: AgentMessage[];
   reviewTiles: ReviewTile[];
@@ -46,6 +47,7 @@ const edgeTypes = {
 
 const DispatchCanvasInner: React.FC<DispatchCanvasProps> = ({
   agents,
+  adminName = 'Admin',
   feed,
   messages,
   reviewTiles,
@@ -479,6 +481,7 @@ const DispatchCanvasInner: React.FC<DispatchCanvasProps> = ({
           <MasterChatDrawer
             master={masterAgent}
             messages={messages}
+            adminName={adminName}
             onClose={() => setMasterChatOpen(false)}
             onSendToMaster={onSendToMaster}
           />

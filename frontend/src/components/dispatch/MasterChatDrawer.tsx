@@ -5,6 +5,7 @@ import type { AgentMessage, MuseAgent } from '../../types';
 interface MasterChatDrawerProps {
   master: MuseAgent;
   messages: AgentMessage[];
+  adminName?: string;
   onClose: () => void;
   onSendToMaster: (content: string) => void;
 }
@@ -12,6 +13,7 @@ interface MasterChatDrawerProps {
 export const MasterChatDrawer: React.FC<MasterChatDrawerProps> = ({
   master,
   messages,
+  adminName = 'Admin',
   onClose,
   onSendToMaster,
 }) => {
@@ -73,7 +75,7 @@ export const MasterChatDrawer: React.FC<MasterChatDrawerProps> = ({
       {/* Chat Stream */}
       <div className="thin-scroll flex flex-1 flex-col gap-2.5 overflow-y-auto px-0.5 py-3">
         {masterMessages.map((m) => {
-          const isMe = m.fromId === 'Admin';
+          const isMe = m.fromId === adminName;
           return (
             <div
               key={m.id}
@@ -129,7 +131,7 @@ export const MasterChatDrawer: React.FC<MasterChatDrawerProps> = ({
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={`以 Admin 给 ${master.id} 主脑下指令...`}
+          placeholder={`以 ${adminName} 给 ${master.id} 主脑下指令...`}
           className="neu-inset h-[36px] flex-1 rounded-full px-3.5 text-[11px] text-slate-800 placeholder:text-slate-400 outline-none"
         />
         <button

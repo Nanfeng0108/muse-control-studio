@@ -5,6 +5,7 @@ import type { AgentMessage, MuseAgent } from '../../types';
 interface CommsStreamViewProps {
   messages: AgentMessage[];
   agents: MuseAgent[];
+  adminName?: string;
   initialAgentFilter?: string | null;
   onChannelChange?: (agentId: string | null) => void;
   onSendBroadcast: (targetId: string, content: string, replyToId?: number) => void;
@@ -31,6 +32,7 @@ const KIND_STYLES: Record<string, { bg: string; color: string }> = {
 export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
   messages,
   agents,
+  adminName = 'Admin',
   initialAgentFilter = null,
   onChannelChange,
   onSendBroadcast,
@@ -57,7 +59,7 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
     const map = new Map<string, { count: number; lastText: string; lastTime: string }>();
     for (const m of messages) {
       if (!showHeartbeats && m.kind === 'heartbeat') continue;
-      const participants = [m.fromId, m.toId].filter((id) => id && id !== 'ALL' && id !== 'Delivery' && id !== 'Admin');
+      const participants = [m.fromId, m.toId].filter((id) => id && id !== 'ALL' && id !== 'Delivery' && id !== adminName);
       for (const pid of participants) {
         const cur = map.get(pid);
         if (!cur) {
@@ -88,7 +90,7 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
   const activeChannelAgent = agents.find((a) => a.id === selectedChannel) || null;
 
   const getAvatar = (id: string) => {
-    if (id === 'Admin' || id === 'ALL' || id === 'Delivery') return null;
+    if (id === adminName || id === 'ALL' || id === 'Delivery') return null;
     const ag = agents.find((a) => a.id === id);
     return ag?.state === 'working' ? '/avatars/muse-working.png' : '/avatars/muse-idle.png';
   };
@@ -140,14 +142,14 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
 
   const replyTargetId = useMemo(() => {
     if (!replyingTo) return selectedChannel;
-    if (replyingTo.fromId && replyingTo.fromId !== 'Admin' && replyingTo.fromId !== 'ALL') {
+    if (replyingTo.fromId && replyingTo.fromId !== adminName && replyingTo.fromId !== 'ALL') {
       return replyingTo.fromId;
     }
-    if (replyingTo.toId && replyingTo.toId !== 'Admin') {
+    if (replyingTo.toId && replyingTo.toId !== adminName) {
       return replyingTo.toId;
     }
     return selectedChannel;
-  }, [replyingTo, selectedChannel]);
+  }, [replyingTo, selectedChannel, adminName]);
 
   const startReply = (m: AgentMessage) => {
     setReplyingTo(m);
@@ -308,7 +310,7 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
                   : '全局 Agent 消息流通'}
               </div>
               <div className="text-[11px] text-slate-500">
-                左侧气泡为全部 Muse 节点（01 主控带红标区分） · 右侧气泡仅为你本人（Admin）发出的指令 · 共 {filteredMessages.length} 条
+                左侧气泡为全部 Muse 节点（01 主控带红标区分） · 右侧气泡仅为你本人（{adminName}）发出的指令 · 共 {filteredMessages.length} 条
               </div>
             </div>
           </div>
@@ -333,7 +335,7 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
           >
           {filteredMessages.map((m) => {
             const st = KIND_STYLES[m.kind] || DEFAULT_KIND_STYLE;
-            const isMe = m.fromId === 'Admin';
+            const isMe = m.fromId === adminName;
             const currentMasterId = agents.find((a) => a.column === 'master')?.id || '01';
             const isMaster = m.fromId === currentMasterId;
             const fromAv = getAvatar(m.fromId);
@@ -623,7 +625,7 @@ export const CommsStreamView: React.FC<CommsStreamViewProps> = ({
         >
           <span className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3 text-[12px] font-bold text-white">
             <span>M</span>
-            <span className="text-[11px] font-semibold text-slate-200">Admin</span>
+            <span className="text-[11px] font-semibold text-slate-200">{adminName}</span>
           </span>
           <span className="neu-inset flex h-[38px] shrink-0 items-center rounded-full px-3 text-[12px] font-bold text-rose-500">
             → @{replyTargetId === 'ALL' ? '全体节点' : `${replyTargetId}号`}

@@ -16,7 +16,10 @@ def client(tmp_path: Path, monkeypatch):
 
     import app.config as cfg
     import app.db as db_mod
+    import app.routers.auth as auth_router_mod
     import app.routers.edge as edge_mod
+
+    auth_router_mod._FAILED_LOGINS.clear()
 
     monkeypatch.setattr(cfg, "DB_PATH", db_file)
     monkeypatch.setattr(cfg, "UPLOADS_DIR", uploads_dir)

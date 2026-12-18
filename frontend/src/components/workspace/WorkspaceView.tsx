@@ -20,6 +20,7 @@ export type WorkspaceDomain = 'queue' | 'comms' | 'assets' | 'schedule' | 'nodes
 
 interface WorkspaceViewProps {
   agents: MuseAgent[];
+  adminName?: string;
   tasks: QueueTask[];
   reviewTiles?: ReviewTile[];
   messages: AgentMessage[];
@@ -58,6 +59,7 @@ interface WorkspaceViewProps {
 
 export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   agents,
+  adminName = 'Admin',
   tasks,
   reviewTiles = [],
   messages,
@@ -700,6 +702,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
         <CommsStreamView
           messages={messages}
           agents={agents}
+          adminName={adminName}
           initialAgentFilter={initialCommsAgent}
           onChannelChange={onCommsAgentChange}
           onSendBroadcast={onSendBroadcast}

@@ -5,7 +5,44 @@
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-SQLite_WAL-009688.svg)](https://fastapi.tiangolo.com/)
 
-**Muse Control Studio** 是一套面向多 Agent 协同生产流水线的 **Pure Pull V1.2 调度控制面**。采用白纸浮雕风（White-Paper Ceramic Neumorphism）前端、轻量级 FastAPI + SQLite WAL + SSE 后端，以及零第三方依赖的纯标准库边缘执行器 `cp_runner.py`，可轻松编排 10–20+ 个分布式 Agent 节点完成素材供料、剪辑渲染、成片审核与发布回填全链路。
+**Muse Control Studio** 是一套面向多 Agent 内容 / 短视频生产流水线的 **Pure Pull V1.2 调度控制面**（也可按需扩展到其他多 Agent 协作场景）。采用白纸浮雕风（White-Paper Ceramic Neumorphism）前端、轻量级 FastAPI + SQLite WAL + SSE 后端，以及零第三方依赖的纯标准库边缘执行器 `cp_runner.py`，可稳定编排 10–20+ 个分布式 Muse Agent 节点完成供料、剪辑、审核、交付与数据回填全链路。
+
+---
+
+## 界面预览
+
+### 实时调度拓扑画布（主脑 → 执行节点 → 10×10 待审池 → 审核 → 交付中心）
+
+![Muse Control Studio 调度台拓扑画布](./docs/images/dispatch-canvas.jpg)
+
+### 全局 Agent 交流区 & 广播已读回执追踪
+
+![全局 Agent 消息通道与全员广播追踪](./docs/images/comms-stream.jpg)
+
+---
+
+## 🔥 生产实战避坑与最佳实践（必读）
+
+以下是多节点真实跑通后的核心避坑经验，**强烈建议上线前逐条落实**：
+
+### 1. Muse 账号必须物理机隔离
+多开 Muse 账号切忌混跑在同一套环境里，**必须做好物理机隔离**，推荐使用独立的海外物理机承载节点。  
+👉 实测性价比很高的海外物理机平台：[拓飞云（海外物理机）](https://www.tuofeiyun.cn/aff/OMSRJIRG)
+
+### 2. 提前开启每个 Muse 的全部权限（避免高频审批卡单）
+Muse 默认对连接器调用、文件读写、定时任务、网站访问等操作会频繁弹出审批确认，在无人值守流水线中极易卡死。**建议每个 Muse 正式上岗前，在客户端「设置 → 权限」中提前放开所有相关权限**：
+
+<p align="center">
+  <img src="./docs/images/muse-permissions.jpg" alt="Muse 客户端权限设置" width="640" />
+</p>
+
+### 3. 让主脑 Muse 接管项目源码，实现线上自迭代
+可以将本调度台的源码仓库与部署权限交给 **01 主脑 Muse** 接管——后续业务规则微调、界面优化或热修复无需人工手动改代码，直接向主脑下达需求，由其在线上改动并验证发布。
+> **前提要求**：务必建立「**改前自动快照 + 定时全量备份 + 健康检查失败自动回滚**」机制（参考示例模板 [master_daily_ops.md](./docs/examples/master_daily_ops.md)）。
+
+### 4. 【重要！！】每天对主脑 Muse 做一次记忆全量备份到服务器
+> [!CAUTION]
+> **防封号核心保命措施！** 主脑 Muse 沉淀了整个集群的排班习惯、协作记忆、业务上下文与历史决策。**为防止 Muse 账号风控或封号导致核心上下文永久丢失，必须配置每日定时任务，将主脑 Muse 的全部记忆与工作目录全量备份到你自己的服务器**（即使换新号，也能一键恢复主脑无损接管）。
 
 ---
 
@@ -43,6 +80,10 @@ muse-control-studio/
 ├── docker-compose.yml        # 一键编排（默认监听 127.0.0.1:18300，持久化卷 /data）
 ├── .env.example              # 环境变量配置模板
 ├── LICENSE                   # MIT 开源协议
+├── .github/workflows/ci.yml  # GitHub Actions CI（后端 pytest + 前端构建校验）
+├── docs/
+│   ├── images/               # 控制台与权限配置截图
+│   └── examples/             # 开箱即用的 Skill 示例模板（workspace_bootstrap / master_daily_ops）
 ├── frontend/                 # React 19 + TypeScript + Tailwind v4 + React Flow
 └── backend/
     ├── app/
@@ -86,7 +127,7 @@ muse-control-studio/
 # 终端 1：启动后端（默认监听 18300）
 cd backend
 pip install -e ".[dev]"
-MUSE_ADMIN_PASSWORD=dev-pass python3 -m uvicorn app.main:app --host 127.0.0.1 --port 18300 --reload
+python3 -m uvicorn app.main:app --host 127.0.0.1 --port 18300 --reload
 
 # 终端 2：启动前端（默认监听 5175，Vite 已配置 /api 与 /edge 代理到 18300）
 cd frontend
@@ -107,7 +148,7 @@ pytest -q
 
 | 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `MUSE_ADMIN_NAME` | `Admin` | 管理员在交流区与审计日志中的显示名称 |
+| `MUSE_ADMIN_NAME` | `Admin` | 管理员在控制台、交流区与审计日志中的显示名称（前后端自动联动） |
 | `MUSE_ADMIN_PASSWORD` | *(空 · 触发网页端首次初始化)* | 留空时首次打开页面设置密码（加盐哈希入库）；显式填写则覆盖并可用于忘记密码时重置 |
 | `MUSE_PUBLIC_URL` | `http://localhost:18300` | 公网访问地址，用于 OAuth 回调、CORS 与节点接入引导 |
 | `MUSE_CORS_ORIGINS` | *(空)* | 额外允许的 CORS 来源（逗号分隔） |
@@ -143,16 +184,17 @@ location /api/events {
 
 ## 首次使用指南
 
-1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按 4 步向导依次接入 `01 主脑` 及剪辑 / 供料 / 审核节点。
-2. 在 **工作台 → Agent 配置 → Skill 技能库** 创建技能文档（支持按角色定向下发），节点会在 2 分钟内自动同步并回传磁盘 SHA-256 校验结果。
+1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按内置的 **4 步引导向导**依次接入 `01 主脑` 及剪辑 / 供料 / 审核节点。
+2. 在 **工作台 → Agent 配置 → Skill 技能库** 导入或创建技能文档（可参考 [docs/examples/workspace_bootstrap.md](./docs/examples/workspace_bootstrap.md) 与 [docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)），节点会在 2 分钟内自动同步并回传磁盘 SHA-256 校验结果。
 3. 如需自动上传/下载 Google Drive 素材，在 **Agent 配置 → 授权配置** 填入你自己的 Google OAuth Client ID / Secret 并点击一键授权（凭证仅保存在本地持久化目录 `/data/gdrive_config.json`，不会写入代码仓库）。
 
 ---
 
 ## 安全提示
 
+- 登录接口内置单 IP 失败频次限流（10 次/分钟），HTTPS 环境下自动启用 `Secure` Cookie。
 - 请勿将 `.env`、`backend/data/` 或 `gdrive_config.json` 提交到公开仓库。
-- 公网部署请务必通过 Nginx / Caddy 启用 HTTPS，并修改默认 `MUSE_ADMIN_PASSWORD`。
+- 公网部署请务必通过 Nginx / Caddy 启用 HTTPS。
 
 ## License
 

@@ -7,9 +7,10 @@ interface TopNavProps {
   activeTab: MainTab;
   onTabChange: (tab: MainTab) => void;
   onLock?: () => void;
+  adminName?: string;
 }
 
-export const TopNav: React.FC<TopNavProps> = ({ activeTab, onTabChange, onLock }) => {
+export const TopNav: React.FC<TopNavProps> = ({ activeTab, onTabChange, onLock, adminName = 'Admin' }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -66,17 +67,17 @@ export const TopNav: React.FC<TopNavProps> = ({ activeTab, onTabChange, onLock }
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          title="Admin · 指挥官（点击可锁屏）"
+          title={`${adminName} · 指挥官（点击可锁屏）`}
           className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-[13px] font-bold text-white shadow-[4px_4px_12px_rgba(15,23,42,0.22),-4px_-4px_10px_rgba(255,255,255,0.9)] transition-transform hover:scale-105"
         >
-          M
+          {(adminName || 'A').charAt(0).toUpperCase()}
         </button>
         {menuOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
             <div className="neu-raised absolute right-0 top-12 z-50 flex w-[184px] flex-col gap-1.5 rounded-2xl p-2.5">
               <div className="border-b border-slate-200/70 px-2 pb-2">
-                <div className="text-[12px] font-bold text-slate-900">Admin · 指挥官</div>
+                <div className="text-[12px] font-bold text-slate-900">{adminName} · 指挥官</div>
                 <div className="text-[10px] text-slate-400">已验证控制台会话</div>
               </div>
               <button

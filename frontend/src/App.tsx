@@ -100,9 +100,13 @@ export function App() {
   const [showGlobalOnboard, setShowGlobalOnboard] = useState(false);
   const [quotaDone, setQuotaDone] = useState(0);
   const [quotaTotal, setQuotaTotal] = useState(0);
+  const [adminName, setAdminName] = useState('Admin');
 
   const applyBootstrap = (data: any) => {
     if (!data) return;
+    if (typeof data.adminName === 'string' && data.adminName.trim()) {
+      setAdminName(data.adminName.trim());
+    }
     if (Array.isArray(data.agents) && data.agents.length > 0) setAgents(data.agents);
     if (Array.isArray(data.feed)) setFeed(data.feed);
     if (Array.isArray(data.tasks)) setTasks(data.tasks);
@@ -333,7 +337,7 @@ export function App() {
         id: `df-${Date.now()}`,
         dotColor: '#10B981',
         title: `${agentId}号 Muse 已解卡`,
-        subtitle: 'Admin 亲口授权确认 · 已恢复拉单',
+        subtitle: `${adminName} 亲口授权确认 · 已恢复拉单`,
         tag: '已恢复',
         tagColor: '#059669',
         tagBg: '#D1FAE5',
@@ -346,8 +350,8 @@ export function App() {
     setMessages((prev) => [
       {
         id: `msg-${Date.now()}`,
-        fromId: 'Admin',
-        fromLabel: 'Admin · 指挥官',
+        fromId: adminName,
+        fromLabel: `${adminName} · 指挥官`,
         toId: agentId,
         toLabel: `${agentId}号 Muse`,
         kind: 'broadcast',
@@ -364,8 +368,8 @@ export function App() {
     const idleNode = agents.find((a) => a.state === 'idle' && a.column !== 'review' && a.column !== 'master');
     const targetId = idleNode?.id || '16';
     const currentMaster = agents.find((a) => a.column === 'master');
-    const masterId = currentMaster?.id || 'Admin';
-    const masterLabel = currentMaster ? `${currentMaster.id} · 主脑` : 'Admin · 指挥官';
+    const masterId = currentMaster?.id || adminName;
+    const masterLabel = currentMaster ? `${currentMaster.id} · 主脑` : `${adminName} · 指挥官`;
     setMessages((prev) => [
       {
         id: `msg-${Date.now()}`,
@@ -752,11 +756,12 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden">
-      <TopNav activeTab={activeTab} onTabChange={setActiveTab} onLock={handleLock} />
+      <TopNav activeTab={activeTab} onTabChange={setActiveTab} onLock={handleLock} adminName={adminName} />
 
       {activeTab === 'dispatch' ? (
         <DispatchCanvas
           agents={agents}
+          adminName={adminName}
           feed={feed}
           messages={messages}
           reviewTiles={reviewTiles}
@@ -780,6 +785,7 @@ export function App() {
       ) : (
         <WorkspaceView
           agents={agents}
+          adminName={adminName}
           tasks={tasks}
           reviewTiles={reviewTiles}
           messages={messages}
