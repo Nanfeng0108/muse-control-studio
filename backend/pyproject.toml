@@ -1,0 +1,19 @@
+[project]
+name = "muse-control-studio"
+version = "1.2.3"
+description = "Pure Pull V1.2 multi-agent control plane for Muse clusters"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.9.0",
+    "httpx[socks]>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
