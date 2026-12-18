@@ -1,5 +1,8 @@
 # MUSE / NEURAL · 调度中枢 (Muse Control Studio)
 
+**简体中文** | [English](./README_EN.md)
+
+[![CI](https://github.com/Nanfeng0108/muse-control-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Nanfeng0108/muse-control-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB.svg)](https://www.python.org/)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
@@ -86,6 +89,8 @@ muse-control-studio/
 ├── docker-compose.yml        # 一键编排（默认监听 127.0.0.1:18300，持久化卷 /data）
 ├── .env.example              # 环境变量配置模板
 ├── LICENSE                   # MIT 开源协议
+├── README.md                 # 中文文档
+├── README_EN.md              # 英文文档
 ├── CONTRIBUTING.md           # 贡献指南与提交流程
 ├── .github/
 │   ├── workflows/ci.yml      # GitHub Actions CI（后端 pytest + 前端构建校验）
