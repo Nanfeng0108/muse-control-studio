@@ -110,27 +110,39 @@ muse-control-studio/
 
 ### 方式一：Docker Compose 一键部署（推荐）
 
-1. **（可选）复制并修改环境变量**：
+**前置要求**：已安装 **Docker** 与 **Docker Compose v2**（支持 `docker compose` 命令）。
+
+1. **获取源码并进入仓库目录**：
+   ```bash
+   git clone https://github.com/Nanfeng0108/muse-control-studio.git
+   cd muse-control-studio
+   ```
+
+2. **（可选）复制并修改环境变量**：
    ```bash
    cp .env.example .env
    ```
-   如需公网访问，建议在 `.env` 中设置 `MUSE_PUBLIC_URL`（如 `https://studio.example.com`）。`MUSE_ADMIN_PASSWORD` **默认留空即可**，首次打开页面会自动引导你设置管理员密码。
+   - `MUSE_ADMIN_PASSWORD` **默认留空即可**，首次打开页面会自动引导你设置管理员密码。
+   - 如需通过公网域名访问，可在 `.env` 中设置 `MUSE_PUBLIC_URL`（如 `https://studio.example.com`），用于配置 OAuth 回调、CORS 与节点接入引导。
 
-2. **构建并启动**：
+   > [!NOTE]
+   > **端口与访问范围说明**：`docker-compose.yml` 默认仅将 `18300` 端口绑定到宿主机回环地址 `127.0.0.1:18300:18300`（仅本机可访问）。**单独设置 `MUSE_PUBLIC_URL` 并不会开放公网端口或外网访问**；如需远程或公网访问，请在宿主机配置反向代理（如 Nginx / Caddy，参考下方 [Nginx 反向代理参考](#nginx-反向代理参考)）或内网穿透/隧道工具（如 Cloudflare Tunnel、Tailscale、SSH 隧道等）。
+
+3. **构建并启动**：
    ```bash
    docker compose up -d --build
    ```
    > 如在国内服务器构建，可加速 PyPI 下载：`docker compose build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple && docker compose up -d`
 
-3. **验证服务与首次初始化**：
+4. **验证服务与首次初始化**：
    ```bash
    curl http://127.0.0.1:18300/healthz
    ```
-   打开浏览器访问 `http://127.0.0.1:18300`：若未在 `.env` 中预设密码，页面会自动进入 **「首次启动初始化」**，设置 8 位以上管理员密码后即可直接进入控制台。
+   打开浏览器访问 `http://127.0.0.1:18300`（若部署在远程服务器，请通过反向代理域名或隧道访问）：若未在 `.env` 中预设密码，页面会自动进入 **「首次启动初始化」**，设置 8 位以上管理员密码后即可直接进入控制台。
 
 ### 方式二：本地开发联调
 
-需要 **Python 3.11+** 和 **Node.js 20+**。
+需要 **Python 3.11+** 和 **Node.js 20+**（先完成上面的仓库克隆并进入 `muse-control-studio` 目录）。
 
 ```bash
 # 终端 1：启动后端（默认监听 18300）
