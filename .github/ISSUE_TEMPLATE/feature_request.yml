@@ -1,0 +1,28 @@
+name: 功能建议
+description: 提出新功能、体验优化或架构改进想法
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 使用场景与痛点
+      description: 这个需求要解决什么具体问题？目前有哪些不便？
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案
+      description: 描述你希望实现的功能或交互方式。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案或补充参考
+      description: 是否有其他可行方案或参考实现？
+    validations:
+      required: false

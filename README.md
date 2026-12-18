@@ -29,16 +29,22 @@
 多开 Muse 账号切忌混跑在同一套环境里，**必须做好物理机隔离**，推荐使用独立的海外物理机承载节点。  
 👉 实测性价比很高的海外物理机平台：[拓飞云（海外物理机）](https://www.tuofeiyun.cn/aff/OMSRJIRG)
 
-### 2. 提前开启每个 Muse 的全部权限（避免高频审批卡单）
-Muse 默认对连接器调用、文件读写、定时任务、网站访问等操作会频繁弹出审批确认，在无人值守流水线中极易卡死。**建议每个 Muse 正式上岗前，在客户端「设置 → 权限」中提前放开所有相关权限**：
+### 2. 按岗位最小权限预授权（Least Privilege，避免卡单又守住边界）
+Muse 默认对连接器、文件读写和定时任务会频繁弹窗审批，在无人值守流水线中容易卡单。**建议遵循最小权限原则，在客户端「设置 → 权限」中仅按岗位预授权必需范围，切勿盲目全开**：
+- **连接器与域名**：仅放行已绑定的调度台域名及本岗位必需的存储连接器；
+- **文件与文件夹**：仅授权受管工作目录（如 `/home/hatch/cp/` 与渲染临时目录），不放开系统根目录或无关个人目录；
+- **定时任务**：仅允许维护本节点的 2 分钟轮询与心跳任务；
+- **严禁放开**：钱包、敏感系统设置或超出当前岗位职责的无关全局权限。
 
 <p align="center">
-  <img src="./docs/images/muse-permissions.jpg" alt="Muse 客户端权限设置" width="640" />
+  <img src="./docs/images/muse-permissions.jpg" alt="Muse 客户端权限设置入口" width="640" />
 </p>
 
-### 3. 让主脑 Muse 接管项目源码，实现线上自迭代
-可以将本调度台的源码仓库与部署权限交给 **01 主脑 Muse** 接管——后续业务规则微调、界面优化或热修复无需人工手动改代码，直接向主脑下达需求，由其在线上改动并验证发布。
-> **前提要求**：务必建立「**改前自动快照 + 定时全量备份 + 健康检查失败自动回滚**」机制（参考示例模板 [master_daily_ops.md](./docs/examples/master_daily_ops.md)）。
+### 3. 主脑接管源码协作：独立分支 + PR 审核 + 发布门禁
+可将调度台源码交给 **01 主脑 Muse** 协助维护迭代，但**严禁直接推 `main` 或跳过校验直改生产环境**，建议启用标准发布门禁：
+- **分支与 PR 审核**：开启 `main` 分支保护，主脑在独立功能/修复分支提交代码并发起 Pull Request，经人工 Review 确认后再合并；
+- **CI 质量门禁**：强制要求 GitHub Actions（后端 `pytest` + 前端 `tsc -b && vite build`）全部绿灯才允许合并；
+- **发版快照与回滚**：部署前自动对当前版本与数据库做快照，配合定时全量备份，若新版本 `/healthz` 健康检查失败则自动回滚（参考模板 [master_daily_ops.md](./docs/examples/master_daily_ops.md)）。
 
 ### 4. 【重要！！】每天对主脑 Muse 做一次记忆全量备份到服务器
 > [!CAUTION]
@@ -80,7 +86,10 @@ muse-control-studio/
 ├── docker-compose.yml        # 一键编排（默认监听 127.0.0.1:18300，持久化卷 /data）
 ├── .env.example              # 环境变量配置模板
 ├── LICENSE                   # MIT 开源协议
-├── .github/workflows/ci.yml  # GitHub Actions CI（后端 pytest + 前端构建校验）
+├── CONTRIBUTING.md           # 贡献指南与提交流程
+├── .github/
+│   ├── workflows/ci.yml      # GitHub Actions CI（后端 pytest + 前端构建校验）
+│   └── ISSUE_TEMPLATE/       # Bug 反馈与功能建议模板
 ├── docs/
 │   ├── images/               # 控制台与权限配置截图
 │   └── examples/             # 开箱即用的 Skill 示例模板（workspace_bootstrap / master_daily_ops）
@@ -218,6 +227,10 @@ location /api/events {
 </div>
 
 ---
+
+## 参与贡献
+
+欢迎提交 Issue 或 Pull Request！提交前请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## License
 

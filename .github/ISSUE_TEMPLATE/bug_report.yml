@@ -1,0 +1,59 @@
+name: Bug 反馈
+description: 报告功能异常、报错或不符合预期的行为
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量填写清晰的环境与复现步骤，**切勿粘贴任何真实密码、Token、API Key 或私有域名**。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简述你遇到的问题以及你期望的正常行为。
+      placeholder: 例如：首次初始化密码后刷新页面仍停留在锁屏页...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 列出可以稳定复现该问题的步骤。
+      placeholder: |
+        1. 执行 `docker compose up -d`
+        2. 打开 `http://127.0.0.1:18300`
+        3. 点击 ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deploy_mode
+    attributes:
+      label: 部署方式
+      options:
+        - Docker Compose
+        - 本地源码联调（uvicorn + vite）
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 操作系统、Docker / Python / Node.js 版本、浏览器类型。
+      placeholder: 例如：Ubuntu 24.04 / Docker 27.x / Chrome 131
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图（请先脱敏）
+      description: 如有后端 traceback、浏览器控制台报错或截图，请贴在下方。
+      render: shell
+    validations:
+      required: false
