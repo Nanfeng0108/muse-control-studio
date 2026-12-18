@@ -196,6 +196,29 @@ location /api/events {
 - 请勿将 `.env`、`backend/data/` 或 `gdrive_config.json` 提交到公开仓库。
 - 公网部署请务必通过 Nginx / Caddy 启用 HTTPS。
 
+## ☕ 支持与打赏
+
+如果 **Muse Control Studio** 帮你的多 Agent 流水线省下了大量时间，欢迎请作者喝杯咖啡，支持项目持续维护与更新！
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="260">
+        <img src="./docs/images/sponsor-wechat.jpg" alt="微信赞赏码" width="220" />
+        <br />
+        <sub><b>微信支付</b></sub>
+      </td>
+      <td align="center" width="260">
+        <img src="./docs/images/sponsor-alipay.jpg" alt="支付宝赞赏码" width="220" />
+        <br />
+        <sub><b>支付宝</b></sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## License
 
 本项目采用 [MIT License](./LICENSE) 开源。
