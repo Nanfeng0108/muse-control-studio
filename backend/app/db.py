@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -11,12 +12,22 @@ from .config import DATA_DIR, DB_PATH, UPLOADS_DIR
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 
 
+def _display_tz():
+    tz_name = (os.environ.get("MUSE_TZ") or os.environ.get("TZ") or "Asia/Shanghai").strip()
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo(tz_name)
+    except Exception:
+        return timezone(timedelta(hours=8))
+
+
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def local_now_str() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.now(_display_tz()).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def get_connection(db_path: Path | None = None) -> sqlite3.Connection:

@@ -1876,3 +1876,15 @@ def test_first_time_web_setup_flow(client: TestClient, monkeypatch):
     client.cookies.clear()
     assert client.post("/api/auth/login", json={"password": "wrong"}).status_code == 401
     assert client.post("/api/auth/login", json={"password": "strongpass123"}).status_code == 200
+
+
+def test_local_now_str_defaults_to_utc_plus_8(monkeypatch):
+    """local_now_str() must return UTC+8 (Asia/Shanghai) even inside UTC containers with no TZ env."""
+    from datetime import datetime, timedelta, timezone
+    import app.db as db_mod
+
+    monkeypatch.delenv("MUSE_TZ", raising=False)
+    monkeypatch.delenv("TZ", raising=False)
+    now_local = datetime.strptime(db_mod.local_now_str(), "%Y-%m-%d %H:%M:%S")
+    expected = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    assert abs((expected - now_local).total_seconds()) < 5

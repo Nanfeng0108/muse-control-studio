@@ -8,6 +8,7 @@ services:
     ports:
       - "127.0.0.1:18300:18300"
     environment:
+      - TZ=${TZ:-Asia/Shanghai}
       - MUSE_ADMIN_NAME=${MUSE_ADMIN_NAME:-Admin}
       - MUSE_ADMIN_PASSWORD=${MUSE_ADMIN_PASSWORD:-}
       - MUSE_PUBLIC_URL=${MUSE_PUBLIC_URL:-http://localhost:18300}

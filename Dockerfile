@@ -15,6 +15,7 @@ ARG PIP_INDEX_URL=https://pypi.org/simple
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    TZ=Asia/Shanghai \
     MUSE_DATA_DIR=/data \
     MUSE_DB_PATH=/data/muse_cp.db \
     MUSE_UPLOADS_DIR=/data/uploads \
