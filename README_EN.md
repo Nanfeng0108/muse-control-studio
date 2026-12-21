@@ -69,6 +69,8 @@ You may authorize the **01 Master Muse** to help maintain and iterate on this co
 
 ## Architecture
 
+![Muse Multi-Account Dispatch Architecture](./docs/images/architecture.jpg)
+
 ```mermaid
 flowchart LR
     Admin["Admin Console<br/>React 19 + Tailwind v4 + React Flow"] <-->|HTTPS / SSE| API["Control Plane API<br/>FastAPI + SQLite WAL"]

@@ -69,6 +69,8 @@ Muse 默认对连接器、文件读写和定时任务会频繁弹窗审批，在
 
 ## 系统架构
 
+![Muse 多账号调度架构](./docs/images/architecture.jpg)
+
 ```mermaid
 flowchart LR
     Admin["管理员控制台<br/>React 19 + Tailwind v4 + React Flow"] <-->|HTTPS / SSE| API["控制面后端<br/>FastAPI + SQLite WAL"]
