@@ -786,3 +786,96 @@ def send_node_inbox_test(node_id: str, _admin=Depends(require_admin)):
         "test_code": test_code,
         "node": node_data,
     }
+
+
+
+def _execute_delete_node(node_id: str) -> dict:
+    now_local = local_now_str()
+    now_utc = utc_now_iso()
+    cleaned_test_msgs = 0
+    with db_session(write=True) as conn:
+        row = conn.execute("SELECT * FROM nodes WHERE id = ?", (node_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"节点 {node_id} 不存在")
+        if row["column_name"] == "master" or row["role"] == "master":
+            raise HTTPException(
+                status_code=400,
+                detail=f"{node_id}号 当前为主脑节点不可删除，请先将主脑交接给其他节点后再删除",
+            )
+
+        open_tasks = conn.execute(
+            "SELECT id, status FROM tasks WHERE assigned_node_id = ? AND status NOT IN ('done', 'voided') ORDER BY id",
+            (node_id,),
+        ).fetchall()
+        open_tiles = conn.execute(
+            "SELECT id, status FROM review_tiles WHERE (producer_id = ? OR reviewer_id = ?) AND status != 'passed' ORDER BY id",
+            (node_id, node_id),
+        ).fetchall()
+        if open_tasks or open_tiles:
+            blockers: list[str] = []
+            if open_tasks:
+                sample = "、".join(r["id"] for r in open_tasks[:3])
+                blockers.append(f"未完成任务 {len(open_tasks)} 单（{sample}）")
+            if open_tiles:
+                sample = "、".join(r["id"] for r in open_tiles[:3])
+                blockers.append(f"待审成片 {len(open_tiles)} 条（{sample}）")
+            raise HTTPException(
+                status_code=409,
+                detail=f"{node_id}号 仍有{'，'.join(blockers)}，请先完结、改派/作废，或改用「停用」",
+            )
+
+        if row["token_hash"]:
+            conn.execute(
+                "INSERT OR REPLACE INTO deleted_node_tokens(token_hash, node_id, deleted_at) VALUES (?,?,?)",
+                (row["token_hash"], node_id, now_utc),
+            )
+
+        pending_tid = row["pending_test_msg_id"] if "pending_test_msg_id" in row.keys() else None
+        if pending_tid:
+            cur = conn.execute(
+                "DELETE FROM messages WHERE id = ? AND kind_label = '收信闭环测试'",
+                (pending_tid,),
+            )
+            cleaned_test_msgs += cur.rowcount or 0
+        cur_extra = conn.execute(
+            "DELETE FROM messages WHERE to_id = ? AND kind_label = '收信闭环测试'",
+            (node_id,),
+        )
+        cleaned_test_msgs += cur_extra.rowcount or 0
+
+        conn.execute(
+            "UPDATE uploads SET status='aborted', updated_at=? WHERE node_id=? AND status IN ('uploading','verifying')",
+            (now_local, node_id),
+        )
+        conn.execute("DELETE FROM nodes WHERE id = ?", (node_id,))
+        conn.execute(
+            """
+            INSERT INTO delivery_feed(dot_color, title, subtitle, tag, tag_color, tag_bg, category, from_muse_id, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                "#EF4444",
+                f"{node_id}号 Muse 节点已删除",
+                "凭证已永久吊销 · 编号已释放 · 历史任务与消息账本保留",
+                "已删除",
+                "#DC2626",
+                "#FEE2E2",
+                "blocked",
+                node_id,
+                now_local,
+            ),
+        )
+
+    event_bus.publish("node_deleted", {"node_id": node_id})
+    event_bus.publish("state_changed", {"reason": "node_deleted", "node_id": node_id})
+    return {"ok": True, "deleted_node_id": node_id, "cleaned_pending_tests": cleaned_test_msgs}
+
+
+@router.delete("/{node_id}")
+def delete_node(node_id: str, _admin=Depends(require_admin)):
+    return _execute_delete_node(node_id)
+
+
+@router.post("/{node_id}/delete")
+def delete_node_post(node_id: str, _admin=Depends(require_admin)):
+    return _execute_delete_node(node_id)

@@ -107,7 +107,7 @@ export function App() {
     if (typeof data.adminName === 'string' && data.adminName.trim()) {
       setAdminName(data.adminName.trim());
     }
-    if (Array.isArray(data.agents) && data.agents.length > 0) setAgents(data.agents);
+    if (Array.isArray(data.agents)) setAgents(data.agents);
     if (Array.isArray(data.feed)) setFeed(data.feed);
     if (Array.isArray(data.tasks)) setTasks(data.tasks);
     if (Array.isArray(data.reviewTiles)) setReviewTiles(data.reviewTiles);
@@ -276,6 +276,7 @@ export function App() {
       };
       es.addEventListener('node_heartbeat', onLiteRefresh);
       es.addEventListener('node_updated', onLiteRefresh);
+      es.addEventListener('node_deleted', onLiteRefresh);
       es.addEventListener('tile_updated', onLiteRefresh);
       es.addEventListener('task_updated', onLiteRefresh);
       es.addEventListener('message_created', () => scheduleSync(true, 150));
@@ -636,6 +637,27 @@ export function App() {
     ]);
   };
 
+  const handleDeleteAgent = async (agentId: string) => {
+    await api.deleteNode(agentId);
+    setAgents((prev) => prev.filter((a) => a.id !== agentId));
+    setFeed((prev) => [
+      {
+        id: `df-${Date.now()}`,
+        dotColor: '#EF4444',
+        title: `${agentId}号 Muse 节点已删除`,
+        subtitle: '凭证已永久吊销 · 编号已释放 · 历史任务与消息账本保留',
+        tag: '已删除',
+        tagColor: '#DC2626',
+        tagBg: '#FEE2E2',
+        timeAgo: '刚刚',
+        category: 'blocked',
+        fromMuseId: agentId,
+      },
+      ...prev.slice(0, 19),
+    ]);
+    api.bootstrap(true).then(applyBootstrap).catch(() => {});
+  };
+
   const handleRotateAgentToken = async (agentId: string): Promise<string> => {
     try {
       const res = await api.rotateNodeToken(agentId);
@@ -810,6 +832,7 @@ export function App() {
           onToggleVideoStatus={handleToggleVideoStatus}
           onOnboardAgent={handleOnboardAgent}
           onToggleAgentDisabled={handleToggleAgentDisabled}
+          onDeleteAgent={handleDeleteAgent}
           onRotateAgentToken={handleRotateAgentToken}
           onChangeAgentRole={handleChangeAgentRole}
           onPromoteMaster={handlePromoteMaster}

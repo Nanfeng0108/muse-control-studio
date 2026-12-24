@@ -214,6 +214,12 @@ export const api = {
       method: 'POST',
     }),
 
+  deleteNode: (nodeId: string) =>
+    apiFetch<{ ok: boolean; deleted_node_id: string; cleaned_pending_tests?: number }>(
+      `/api/nodes/${encodeURIComponent(nodeId)}`,
+      { method: 'DELETE' }
+    ),
+
   authorizeNode: (nodeId: string) =>
     apiFetch<{ node: any }>(`/api/nodes/${encodeURIComponent(nodeId)}/authorize`, {
       method: 'POST',

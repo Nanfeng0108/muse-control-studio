@@ -1888,3 +1888,100 @@ def test_local_now_str_defaults_to_utc_plus_8(monkeypatch):
     now_local = datetime.strptime(db_mod.local_now_str(), "%Y-%m-%d %H:%M:%S")
     expected = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
     assert abs((expected - now_local).total_seconds()) < 5
+
+
+def test_delete_node_guards_cleanup_and_token_revocation(client: TestClient):
+    """Verify node deletion enforces master/task/tile guards, cleans pending tests, preserves ledger, and returns 403 on deleted tokens."""
+    admin_hdr = _login_headers(client)
+
+    n01 = client.post("/api/nodes/onboard", json={"node_id": "01", "role_key": "master"}, headers=admin_hdr).json()
+    n05 = client.post("/api/nodes/onboard", json={"node_id": "05", "role_key": "review"}, headers=admin_hdr).json()
+    n14 = client.post("/api/nodes/onboard", json={"node_id": "14", "role_key": "edit"}, headers=admin_hdr).json()
+    hdr01 = {"Authorization": f"Bearer {n01['token']}"}
+    hdr14 = {"Authorization": f"Bearer {n14['token']}"}
+
+    # Unauthenticated delete rejected, non-existent node -> 404, master node -> 400
+    client.cookies.clear()
+    assert client.delete("/api/nodes/14").status_code == 401
+    assert client.delete("/api/nodes/99", headers=admin_hdr).status_code == 404
+    assert client.delete("/api/nodes/01", headers=admin_hdr).status_code == 400
+
+    # Create a task assigned to 14 -> cannot delete while task is queued/running
+    t_res = client.post(
+        "/api/edge/tasks",
+        json={"drama": "DeleteGuardDrama", "stage": "edit", "assigned_node_id": "14"},
+        headers=hdr01,
+    )
+    assert t_res.status_code == 200
+    tid = t_res.json()["task"]["id"]
+    assert client.delete("/api/nodes/14", headers=admin_hdr).status_code == 409
+
+    # Start & submit clip into review pool -> task is pending_review + review tile exists -> both 14 (producer) and 05 (reviewer) blocked
+    st = client.post(f"/api/edge/tasks/{tid.replace('#', '%23')}/start", headers=hdr14)
+    assert st.status_code == 200
+    att = st.json()["attempt_id"]
+    sub = client.post(
+        f"/api/edge/tasks/{tid.replace('#', '%23')}/submit",
+        json={
+            "attempt_id": att,
+            "ep": "EP1-10",
+            "drive_url": "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz12345/view",
+            "cover_url": "https://drive.google.com/file/d/1ZyXwVuTsRqPoNmLkJiHgFeDcBa54321/view",
+            "caption_text": "EP1-10 | A twist nobody expected.\n#demodrama #shortdrama\nSearch DeleteGuardDrama on DemoDrama",
+        },
+        headers=hdr14,
+    )
+    assert sub.status_code == 200
+    tile_id = sub.json()["tile_id"]
+    assert client.delete("/api/nodes/14", headers=admin_hdr).status_code == 409
+    assert client.delete("/api/nodes/05", headers=admin_hdr).status_code == 409
+
+    # Pass review tile so task becomes 'done' and tile is cleared; also send a normal message + pending inbox test
+    assert client.post(f"/api/review-tiles/{tile_id}/pass", headers=admin_hdr).status_code == 200
+    msg_res = client.post(
+        "/api/edge/messages",
+        json={"to_id": "01", "kind": "deliver", "content": "14号历史生产交付记录"},
+        headers=hdr14,
+    )
+    assert msg_res.status_code == 200
+    hist_msg_id = msg_res.json()["id"]
+
+    it_res = client.post("/api/nodes/14/inbox-test", headers=admin_hdr)
+    assert it_res.status_code == 200
+    pending_test_id = it_res.json()["test_message_id"]
+
+    # Now delete 14 -> succeeds!
+    del_res = client.delete("/api/nodes/14", headers=admin_hdr)
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted_node_id"] == "14"
+    assert del_res.json()["cleaned_pending_tests"] >= 1
+
+    # Disappeared from /api/nodes and /api/bootstrap
+    node_ids = [n["id"] for n in client.get("/api/nodes", headers=admin_hdr).json()["nodes"]]
+    assert "14" not in node_ids
+    boot_ids = [n["id"] for n in client.get("/api/bootstrap?lite=1", headers=admin_hdr).json()["agents"]]
+    assert "14" not in boot_ids
+
+    # Pending inbox test deleted, historical task & normal message preserved
+    import app.db as db_mod
+    with db_mod.db_session(write=False) as conn:
+        assert conn.execute("SELECT 1 FROM messages WHERE id=?", (pending_test_id,)).fetchone() is None
+        assert conn.execute("SELECT 1 FROM messages WHERE id=?", (hist_msg_id,)).fetchone() is not None
+        assert conn.execute("SELECT status FROM tasks WHERE id=?", (tid,)).fetchone()["status"] == "done"
+
+    # Deleted node's token returns 403 (never 500) across edge & infra endpoints
+    for method, url in [
+        ("GET", "/api/edge/identity"),
+        ("GET", "/api/edge/skills"),
+        ("POST", "/api/edge/poll"),
+        ("POST", "/api/edge/heartbeat"),
+        ("POST", "/api/agent/server-stats"),
+    ]:
+        resp = client.request(method, url, json={}, headers=hdr14) if method == "POST" else client.get(url, headers=hdr14)
+        assert resp.status_code in (403, 404), f"{method} {url} returned {resp.status_code}"
+
+    # Freed ID '14' can be re-onboarded cleanly with a brand-new token (old token still 403)
+    re_14 = client.post("/api/nodes/onboard", json={"node_id": "14", "role_key": "supply"}, headers=admin_hdr)
+    assert re_14.status_code == 200
+    assert client.get("/api/edge/identity", headers=hdr14).status_code == 403
+    assert client.get("/api/edge/identity", headers={"Authorization": f"Bearer {re_14.json()['token']}"}).status_code == 200

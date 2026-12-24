@@ -45,6 +45,7 @@ interface WorkspaceViewProps {
   onToggleVideoStatus: (taskId: number) => void;
   onOnboardAgent: (newAgent: MuseAgent, tokenPreview: string) => void;
   onToggleAgentDisabled: (agentId: string) => void;
+  onDeleteAgent?: (agentId: string) => Promise<void>;
   onRotateAgentToken: (agentId: string) => Promise<string>;
   onChangeAgentRole: (agentId: string, newRole: 'edit' | 'supply' | 'review') => Promise<void> | void;
   onPromoteMaster?: (
@@ -84,6 +85,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
   onToggleVideoStatus,
   onOnboardAgent,
   onToggleAgentDisabled,
+  onDeleteAgent,
   onRotateAgentToken,
   onChangeAgentRole,
   onPromoteMaster,
@@ -730,6 +732,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           liveSnap={liveSnap}
           onOnboardAgent={onOnboardAgent}
           onToggleAgentDisabled={onToggleAgentDisabled}
+          onDeleteAgent={onDeleteAgent}
           onRotateAgentToken={onRotateAgentToken}
           onChangeAgentRole={onChangeAgentRole}
           onPromoteMaster={onPromoteMaster}

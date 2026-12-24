@@ -27,6 +27,7 @@ interface NodesAndManualViewProps {
   liveSnap?: LiveSnapshotSummary | null;
   onOnboardAgent?: (newAgent: MuseAgent, tokenPreview: string) => void;
   onToggleAgentDisabled?: (agentId: string) => void;
+  onDeleteAgent?: (agentId: string) => Promise<void>;
   onRotateAgentToken?: (agentId: string) => Promise<string>;
   onChangeAgentRole?: (agentId: string, newRole: 'edit' | 'supply' | 'review') => Promise<void> | void;
   onPromoteMaster?: (
@@ -48,6 +49,7 @@ export const NodesAndManualView: React.FC<NodesAndManualViewProps> = ({
   liveSnap,
   onOnboardAgent,
   onToggleAgentDisabled,
+  onDeleteAgent,
   onRotateAgentToken,
   onChangeAgentRole,
   onPromoteMaster,
@@ -167,6 +169,9 @@ export const NodesAndManualView: React.FC<NodesAndManualViewProps> = ({
   const [forceOfflinePromote, setForceOfflinePromote] = useState(false);
   const [promoting, setPromoting] = useState(false);
   const [promoteError, setPromoteError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MuseAgent | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dispatchConfirm, setDispatchConfirm] = useState<{
     items: { agentId: string; agentLabel: string; prompt: string; summary: string }[];
   } | null>(null);
@@ -1795,6 +1800,19 @@ export const NodesAndManualView: React.FC<NodesAndManualViewProps> = ({
                             >
                               <Power className="h-3 w-3" /> {a.disabled ? '恢复' : '停用'}
                             </button>
+                            {onDeleteAgent && (
+                              <button
+                                type="button"
+                                title="彻底删除该节点并释放编号（历史任务与消息账本保留）"
+                                onClick={() => {
+                                  setDeleteTarget(a);
+                                  setDeleteError(null);
+                                }}
+                                className="neu-inset flex h-[26px] cursor-pointer items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3 w-3" /> 删除
+                              </button>
+                            )}
                           </div>
                         </>
                       )}
@@ -2438,6 +2456,103 @@ export const NodesAndManualView: React.FC<NodesAndManualViewProps> = ({
             setSubTab('health');
           }}
         />
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-[2px]">
+          <div className="neu-raised flex w-full max-w-[468px] flex-col gap-3.5 rounded-[28px] p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
+                <Trash2 className="h-4 w-4 text-rose-500" />
+                确认彻底删除 {deleteTarget.id}号 Muse（{deleteTarget.roleLabel}）？
+              </div>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleteTarget(null);
+                  setDeleteError(null);
+                }}
+                className="neu-soft flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:text-slate-800 disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-rose-200/80 bg-rose-50/75 p-3.5 text-[11.5px] leading-relaxed text-slate-700">
+              <p className="font-bold text-rose-800">删除前请确认以下不可逆后果：</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] text-slate-700">
+                <li>
+                  <strong>Token 立即永久失效、不可恢复</strong>：该节点的访问凭证将被永久吊销，原连接器后续轮询将直接收到 403 拒绝；
+                </li>
+                <li>
+                  <strong>拓扑图与成员列表立即移除</strong>：{deleteTarget.id}号将从调度大屏拓扑图、工位泳道与健康墙中彻底消失（若仅想临时停工，请改用「停用」）；
+                </li>
+                <li>
+                  <strong>编号释放与历史账本归属注意</strong>：历史已完结任务与消息账本会完整保留；编号 <strong>{deleteTarget.id}</strong> 释放后若未来复用于新成员，历史记录中的「{deleteTarget.id}号」仍对应原成员，请注意区分归属。
+                </li>
+              </ul>
+            </div>
+
+            {deleteError && (
+              <div role="alert" className="rounded-xl border border-rose-300/80 bg-rose-100/80 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-rose-700">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleteTarget(null);
+                  setDeleteError(null);
+                }}
+                className="neu-soft h-[34px] cursor-pointer rounded-full px-4 text-[12px] font-bold text-slate-600 hover:text-slate-900 disabled:opacity-50"
+              >
+                取消
+              </button>
+              {!deleteTarget.disabled && onToggleAgentDisabled && (
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                    onToggleAgentDisabled(deleteTarget.id);
+                    showToast(`${deleteTarget.id}号 已改为停用下线`);
+                    setDeleteTarget(null);
+                    setDeleteError(null);
+                  }}
+                  className="neu-soft h-[34px] cursor-pointer rounded-full px-4 text-[12px] font-bold text-amber-700 hover:text-amber-800 disabled:opacity-50"
+                >
+                  仅停用不删除
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  if (!onDeleteAgent) return;
+                  setDeleting(true);
+                  setDeleteError(null);
+                  try {
+                    const removedId = deleteTarget.id;
+                    await onDeleteAgent(removedId);
+                    setDeleteTarget(null);
+                    showToast(`${removedId}号 Muse 已彻底删除，编号已释放`);
+                  } catch (err: any) {
+                    setDeleteError(err?.message || '删除节点失败，请检查是否仍有未完成任务或待审成片');
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full bg-rose-500 px-4 text-[12px] font-bold text-white shadow-sm transition-colors hover:bg-rose-600 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {deleting ? '正在删除...' : `确认删除 ${deleteTarget.id}号`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {rotatedInfo && (

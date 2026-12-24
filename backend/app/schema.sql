@@ -15,6 +15,12 @@ CREATE TABLE IF NOT EXISTS app_settings (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS deleted_node_tokens (
+    token_hash TEXT PRIMARY KEY,
+    node_id    TEXT NOT NULL,
+    deleted_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS nodes (
     id                 TEXT PRIMARY KEY,
     name               TEXT NOT NULL,

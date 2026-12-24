@@ -151,7 +151,17 @@ def require_node(authorization: str | None = Header(default=None)) -> dict[str, 
             "SELECT * FROM nodes WHERE token_hash = ?",
             (token_h,),
         ).fetchone()
+        deleted_row = (
+            conn.execute(
+                "SELECT node_id FROM deleted_node_tokens WHERE token_hash = ?",
+                (token_h,),
+            ).fetchone()
+            if not row
+            else None
+        )
     if not row:
+        if deleted_row:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="节点已被删除，凭证已永久失效")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token 无效或已被吊销")
     if row["disabled"]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="节点已被管理员停用")
@@ -203,5 +213,12 @@ def require_infra_reporter(
             if node_row["disabled"]:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="节点已被管理员停用")
             return {"kind": "node", "actor": node_row["id"]}
+
+        deleted_row = conn.execute(
+            "SELECT node_id FROM deleted_node_tokens WHERE token_hash = ?",
+            (token_h,),
+        ).fetchone()
+        if deleted_row:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="节点已被删除，凭证已永久失效")
 
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="监控上报凭证无效或已过期")
