@@ -218,7 +218,7 @@ This control plane operates on a **Hybrid Channel** split:
 - **Comms Stream as Read-Only Announcement Board**: Admin broadcasts only (members read without auto-replying); `poll` is used strictly for announcement polling and state sync (`claim_task=false`).
 
 Onboarding steps:
-1. After unlocking the console, click **"+ Onboard First Muse"** and follow the 4-step wizard. New members must complete: **Owner direct confirmation → Muse Network Interconnect setup → Master channel test → Formal task dispatch** (never dispatch before owner confirmation).
+1. After unlocking the console, click **"+ Onboard First Muse"** and follow the 4-step wizard. New members must complete: **Owner direct confirmation → Admin adds new member in Master Muse's Interconnect (accept on member side + set production-only sharing scope on Master side) → Master interconnect channel test → Formal task dispatch** (interconnect links can only be established by the account owner; never dispatch before confirmation and test pass).
 2. Import the starter seed templates under **Workspace → Agent Config** as needed:
    - Member Context: [docs/examples/member_context.md](./docs/examples/member_context.md)
    - Master Operations SOP: [docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)

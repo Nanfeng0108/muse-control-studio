@@ -218,7 +218,7 @@ location /api/events {
 - **交流区降级为只读公告栏**：仅管理员发全员公告，成员只读不回；`poll` 仅用于公告查收与状态同步（固定 `claim_task=false`）。
 
 接入步骤：
-1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按 4 步向导完成节点接入；新成员入队须严格遵循：**主人亲口确认 → 建立 Muse 网络互联 → 主脑发测试消息验收 → 正式派单**（主人开口前不派单）。
+1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按 4 步向导完成节点接入；新成员入队须严格遵循：**主人亲口确认 → 管理员在主脑 Muse 互联中添加新成员（对方侧接受 + 主脑侧配置生产分享范围）→ 主脑经互联发测试消息验收 → 正式派单**（互联只能由账号主人建立，主人开口且通道测试通过前不派单）。
 2. 在 **工作台 → Agent 配置** 中按需导入通用种子模板：
    - 成员上下文：[docs/examples/member_context.md](./docs/examples/member_context.md)
    - 主脑工作规矩：[docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)
