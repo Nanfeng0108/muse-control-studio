@@ -819,6 +819,7 @@ export function App() {
       {showGlobalOnboard && (
         <OnboardMuseModal
           existingAgents={agents}
+          adminName={adminName}
           onClose={() => setShowGlobalOnboard(false)}
           onCompleteOnboard={(newAgent) => {
             handleOnboardAgent(newAgent);

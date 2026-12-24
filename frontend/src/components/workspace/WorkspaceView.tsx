@@ -726,6 +726,7 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
       {domain === 'nodes' && (
         <NodesAndManualView
           agents={agents}
+          adminName={adminName}
           liveSnap={liveSnap}
           onOnboardAgent={onOnboardAgent}
           onToggleAgentDisabled={onToggleAgentDisabled}
