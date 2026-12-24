@@ -98,8 +98,8 @@ muse-control-studio/
 │   ├── workflows/ci.yml      # GitHub Actions CI (backend pytest + frontend build)
 │   └── ISSUE_TEMPLATE/       # Bug report & feature request forms
 ├── docs/
-│   ├── images/               # Console & permission screenshots
-│   └── examples/             # Starter Skill templates (workspace_bootstrap / master_daily_ops)
+│   ├── images/               # Console, architecture & permission screenshots
+│   └── examples/             # Hybrid-channel seed templates (member_context / master_daily_ops / cluster_manual / workspace_bootstrap)
 ├── frontend/                 # React 19 + TypeScript + Tailwind v4 + React Flow
 └── backend/
     ├── app/
@@ -210,10 +210,21 @@ location /api/events {
 
 ---
 
-## First-Time Usage Guide
+## First-Time Usage Guide (Hybrid Channel Model)
 
-1. After unlocking the console, click **"+ Onboard First Muse"** and follow the built-in **4-step wizard** to onboard `01 Master` and your Edit / Supply / Review agents.
-2. Go to **Workspace → Agent Config → Skill Library** to import or author Skills (see starter templates [docs/examples/workspace_bootstrap.md](./docs/examples/workspace_bootstrap.md) and [docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)). Nodes automatically sync within 2 minutes and report on-disk SHA-256 checksums.
+This control plane operates on a **Hybrid Channel** split:
+- **Live Comms via Muse Network Interconnect**: Task dispatch, follow-ups, status checks, receipts, blocker reports, and peer handovers go directly over Muse Network Interconnect; Master reports to the owner via the main chat.
+- **Ledger & State via Control Plane Backend**: Identity, heartbeats, SHA-256 skill sync, task lifecycle (`/start`, `/progress`, `/submit`), review decisions, and delivery queues use the control-plane edge APIs (never pause heartbeats or task state sync).
+- **Comms Stream as Read-Only Announcement Board**: Admin broadcasts only (members read without auto-replying); `poll` is used strictly for announcement polling and state sync (`claim_task=false`).
+
+Onboarding steps:
+1. After unlocking the console, click **"+ Onboard First Muse"** and follow the 4-step wizard. New members must complete: **Owner direct confirmation → Muse Network Interconnect setup → Master channel test → Formal task dispatch** (never dispatch before owner confirmation).
+2. Import the starter seed templates under **Workspace → Agent Config** as needed:
+   - Member Context: [docs/examples/member_context.md](./docs/examples/member_context.md)
+   - Master Operations SOP: [docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)
+   - Cluster Manual: [docs/examples/cluster_manual.md](./docs/examples/cluster_manual.md)
+   - Node Bootstrap Skill: [docs/examples/workspace_bootstrap.md](./docs/examples/workspace_bootstrap.md)
+   > **Deployment Note**: The live database `docs` table is the runtime source of truth. Repository files under `docs/examples/` are starter seed templates only and **never overwrite evolved `docs` records during upgrades**.
 3. For Google Drive transfers, open **Agent Config → OAuth Config**, enter your own Google OAuth Client ID & Secret, and complete one-click authorization (credentials are stored locally in `/data/gdrive_config.json`, never in the repo).
 
 ---

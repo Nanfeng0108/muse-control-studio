@@ -98,8 +98,8 @@ muse-control-studio/
 │   ├── workflows/ci.yml      # GitHub Actions CI（后端 pytest + 前端构建校验）
 │   └── ISSUE_TEMPLATE/       # Bug 反馈与功能建议模板
 ├── docs/
-│   ├── images/               # 控制台与权限配置截图
-│   └── examples/             # 开箱即用的 Skill 示例模板（workspace_bootstrap / master_daily_ops）
+│   ├── images/               # 控制台、架构与权限配置截图
+│   └── examples/             # 混合通道通用种子模板（member_context / master_daily_ops / cluster_manual / workspace_bootstrap）
 ├── frontend/                 # React 19 + TypeScript + Tailwind v4 + React Flow
 └── backend/
     ├── app/
@@ -210,10 +210,21 @@ location /api/events {
 
 ---
 
-## 首次使用指南
+## 首次使用指南（混合通道口径）
 
-1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按内置的 **4 步引导向导**依次接入 `01 主脑` 及剪辑 / 供料 / 审核节点。
-2. 在 **工作台 → Agent 配置 → Skill 技能库** 导入或创建技能文档（可参考 [docs/examples/workspace_bootstrap.md](./docs/examples/workspace_bootstrap.md) 与 [docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)），节点会在 2 分钟内自动同步并回传磁盘 SHA-256 校验结果。
+本调度台采用 **「Muse 网络互联 + 调度台后台账本 + 只读公告栏」** 混合通道协作：
+- **说话走 Muse 网络互联**：主脑与成员间的派单、催办、问状态、回执、报卡点与交接全部走互联直连；主脑向主人汇报走主聊天窗口。
+- **账本与状态走调度台后台**：身份核验、心跳、Skill 同步校验、任务领取/进度/提交、审片判定与交付队列走调度台 edge 接口（心跳与状态同步不可停）。
+- **交流区降级为只读公告栏**：仅管理员发全员公告，成员只读不回；`poll` 仅用于公告查收与状态同步（固定 `claim_task=false`）。
+
+接入步骤：
+1. 登录控制台后，点击 **「+ 接入首个 Muse」**，按 4 步向导完成节点接入；新成员入队须严格遵循：**主人亲口确认 → 建立 Muse 网络互联 → 主脑发测试消息验收 → 正式派单**（主人开口前不派单）。
+2. 在 **工作台 → Agent 配置** 中按需导入通用种子模板：
+   - 成员上下文：[docs/examples/member_context.md](./docs/examples/member_context.md)
+   - 主脑工作规矩：[docs/examples/master_daily_ops.md](./docs/examples/master_daily_ops.md)
+   - 集群手册：[docs/examples/cluster_manual.md](./docs/examples/cluster_manual.md)
+   - 新节点 Bootstrap 技能：[docs/examples/workspace_bootstrap.md](./docs/examples/workspace_bootstrap.md)
+   > **部署注意**：提示词与手册文档以线上数据库 `docs` 表为运行时真相；仓库 `docs/examples/` 仅为新实例种子模板，**部署或升级代码时不会覆盖线上已演进的 `docs` 表**。
 3. 如需自动上传/下载 Google Drive 素材，在 **Agent 配置 → 授权配置** 填入你自己的 Google OAuth Client ID / Secret 并点击一键授权（凭证仅保存在本地持久化目录 `/data/gdrive_config.json`，不会写入代码仓库）。
 
 ---
